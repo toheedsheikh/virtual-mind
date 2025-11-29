@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.env
+myvenv/
+.venv/
+*.log
+
+# Auth tokens
+.token-oauth
+
+
+
+# Debug scripts
+debug_env.py
