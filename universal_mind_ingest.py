@@ -7,7 +7,7 @@ import sys
 
 # --- LIBRARIES ---
 # pip install langchain langchain-community langchain-experimental langchain-google-genai neo4j
-from langchain_community.graphs import Neo4jGraph
+from langchain_neo4j import Neo4jGraph
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 from langchain_experimental.graph_transformers import LLMGraphTransformer
 from langchain_core.documents import Document
@@ -31,7 +31,7 @@ os.environ["GOOGLE_API_KEY"] = GOOGLE_API_KEY
 # --- 2. INITIALIZE BRAIN ---
 print("🔌 Connecting to your Virtual Mind (Neo4j)...")
 # We use temperature=0 to force the AI to be a strict logic engine, not creative.
-llm = ChatGoogleGenerativeAI(model="gemini-1.5-pro", temperature=0) 
+llm = ChatGoogleGenerativeAI(model="gemini-2.0-flash", temperature=0) 
 embeddings = GoogleGenerativeAIEmbeddings(model="models/text-embedding-004")
 
 try:
@@ -191,7 +191,7 @@ def process_apple_notes(file_path):
 def ingest_universal_mind():
     # --- STEP 1: GATHER NEW DATA ---
     ticktick_docs = process_ticktick("ticktick_all_data.json")
-    note_docs = process_apple_notes("notes_dump.txt")
+    note_docs = process_apple_notes("apple_notes.txt")
     all_docs = ticktick_docs + note_docs
     
     if not all_docs:
