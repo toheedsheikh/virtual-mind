@@ -9,7 +9,7 @@ import sys
 from langchain_neo4j import Neo4jGraph
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
-# --- 1. CONFIGURATION ---
+# --- CONFIGURATION ---
 load_dotenv()
 
 if not os.getenv("GOOGLE_API_KEY") or not os.getenv("NEO4J_URI"):
@@ -24,35 +24,10 @@ try:
         password=os.getenv("NEO4J_PASSWORD")
     )
     embeddings = GoogleGenerativeAIEmbeddings(model="models/text-embedding-004")
-    print("✅ Connection Successful.")
+    print("✅ Connected.")
 except Exception as e:
     print(f"❌ Connection Failed: {e}")
     sys.exit(1)
-
-# --- 2. MASTER ONTOLOGY (Your 42 Prefixes) ---
-APPLE_NOTES_PREFIX_MAP = {
-    # TARGETS
-    "gl_sum_": "Goal", "gl_tech_": "Goal", "gl_pers_": "Goal",
-    "vis_": "Vision", "res_": "Resolution", "si_": "FocusArea",
-    # ACTIONS
-    "rt_night_": "Routine", "rt_morn_": "Routine", "rt_day_": "Routine",
-    "wo_": "Exercise", "sp_": "Drill", "beh_": "Habit",
-    "m_act_": "Task", "lk_": "Research",
-    # KNOWLEDGE
-    "idea_": "Idea", "knw_": "Knowledge", "m_knw_": "Theory",
-    "para_": "Framework", "obs_": "Insight", "refl_": "Reflection",
-    # SOCIAL
-    "ppl_": "Person", "inf_": "Influencer", "soc_res_": "Principle",
-    "m_soc_": "Rule", "fl_": "Script", "ts_": "Game",
-    # MEDIA
-    "bk_": "Book", "tw_": "Movie", "wd_": "Movie", "bm_": "Movie", "lnk_": "Link",
-    # WISDOM
-    "qt_orphan_": "Quote", "m_qt_": "Quote", "idm_orphan_": "Idiom",
-    "mot_orphan_": "Quote", "m_mot_": "Quote", "jk_": "Joke",
-    # BIO
-    "wt_": "Metric", "m_phy_": "Metric", "rcp_": "Recipe",
-    "food_": "Ingredient", "shop_": "Brand", "alt_": "Strategy"
-}
 
 # --- STATS TRACKER ---
 class IngestionStats:
@@ -87,163 +62,155 @@ class IngestionStats:
 
 stats = IngestionStats()
 
-# --- 3. HELPER FUNCTIONS ---
+# --- 1. THE COMPLETE ONTOLOGY MAP (All 42 Prefixes) ---
+# Maps specific ID prefixes to readable Graph Labels
+CATEGORY_MAP = {
+    # GOALS & VISION
+    "gl_sum_": "Goal",       "gl_tech_": "Goal",      "gl_pers_": "Goal",
+    "vis_": "Vision",        "res_": "Resolution",    "si_": "Improvement",
+    
+    # ROUTINES & ACTIONS
+    "rt_night_": "Routine",  "rt_morn_": "Routine",   "rt_day_": "Routine",
+    "wo_": "Workout",        "sp_": "Drill",          "beh_": "Habit",
+    "m_act_": "Task",        "lk_": "Research",       "alt_": "Strategy",
 
-def get_label_from_id(node_id: str) -> str:
-    # Sort by length to catch 'gl_sum_' before 'gl_'
-    sorted_prefixes = sorted(APPLE_NOTES_PREFIX_MAP.keys(), key=len, reverse=True)
+    # KNOWLEDGE
+    "idea_": "Idea",         "knw_": "Knowledge",     "m_knw_": "Theory",
+    "para_": "Framework",    "obs_": "Insight",       "refl_": "Reflection",
+    
+    # SOCIAL
+    "ppl_": "Person",        "inf_": "Influencer",    "soc_res_": "Principle",
+    "m_soc_": "Rule",        "fl_": "Script",         "ts_": "Game",
+
+    # MEDIA
+    "bk_": "Book",           "tw_": "Watchlist",      "wd_": "Watched",
+    "bm_": "Movie",          "lnk_": "Link",          "jk_": "Joke",
+
+    # BIOLOGY & LOGISTICS
+    "wt_": "Metric",         "m_phy_": "Metric",      "rcp_": "Recipe",
+    "food_": "Ingredient",   "shop_": "Store",
+
+    # FRAGMENTS / ORPHANS
+    "qt_orphan_": "Quote",   "m_qt_": "Quote",        "idm_orphan_": "Idiom",
+    "mot_orphan_": "Motivation", "m_mot_": "Motivation"
+}
+
+def get_category_and_name(node_id, raw_text):
+    # 1. Determine Label by checking prefixes
+    # Sort by length descending so 'gl_sum_' matches before 'gl_'
+    sorted_prefixes = sorted(CATEGORY_MAP.keys(), key=len, reverse=True)
+    label = "Note" # Default fallback
+    
     for prefix in sorted_prefixes:
         if node_id.startswith(prefix):
-            return APPLE_NOTES_PREFIX_MAP[prefix]
-    return "Note" 
-
-def get_embedding_safe(text: str):
-    try:
-        time.sleep(0.05) 
-        return embeddings.embed_query(text)
-    except:
-        return []
-
-def enrich_node_props(raw_text, props, prefix):
-    """
-    Infers missing Contexts based on keywords to ensure hubs connect.
-    """
-    text_lower = raw_text.lower()
+            label = CATEGORY_MAP[prefix]
+            break
     
-    # Force 'Health' Context for body/gym items
-    if any(x in text_lower for x in ['gym', 'workout', 'bicep', 'chest', 'face', 'skin', 'medicine']):
-        props['context'] = "Health"
-    
-    # Force 'Social' Context for people/flirt items
-    if any(x in text_lower for x in ['flirt', 'joke', 'rizz', 'talk', 'speak']):
-        props['context'] = "Social"
+    # 2. Standardize Name for Visuals
+    # Truncate long text for the graph bubble
+    display_name = raw_text
+    if len(raw_text) > 40:
+        display_name = raw_text[:37] + "..."
         
-    # Force 'Tech' Context for coding items
-    if any(x in text_lower for x in ['code', 'python', 'react', 'ai', 'ml', 'data']):
-        props['context'] = "Tech"
+    return label, display_name
 
-    # Force 'Mindset' Context
-    if any(x in text_lower for x in ['vision', 'god', 'stoic', 'mind']):
-        props['context'] = "Mindset"
-
-    return props
-
-def await_vector_index():
-    print("⏳ Waiting for Vector Index to come online...")
-    for i in range(10):
-        try:
-            # Check if index exists and has nodes
-            result = graph.query("SHOW INDEXES YIELD name, state, populationPercent WHERE name = 'vector_index'")
-            if result and result[0]['state'] == 'ONLINE' and result[0]['populationPercent'] == 100.0:
-                print("✅ Vector Index is READY and populated.")
-                return
-        except:
-            pass
-        time.sleep(2)
-        print(f"   ...checking index ({i+1}/10)")
-    print("⚠️ Warning: Index might not be fully ready. Proceeding anyway.")
-
-# --- 4. MAIN INGESTION ---
-
-def ingest_and_refine(file_path):
-    with open(file_path, 'r', encoding='utf-8') as f:
-        data = json.load(f)
+def ingest_final_graph(file_path):
+    print("🧹 Wiping database for a clean start...")
+    graph.query("MATCH (n) DETACH DELETE n")
     
-    print(f"🚀 Processing {len(data)} nodes...")
-    
-    # Create Ego
-    graph.query("MERGE (u:Entity {id: 'USER_ME'}) SET u.name='Me', u.type='Self'")
+    # Create Ego Node
+    print("👤 Creating Ego Node (Toheed)...")
+    graph.query("MERGE (u:Entity {id: 'USER_ME'}) SET u.name='Toheed', u.type='Self'")
     stats.log_node("Entity")
 
-    # 1. INGESTION LOOP
+    with open(file_path, 'r', encoding='utf-8') as f:
+        data = json.load(f)
+        
+    print(f"🚀 Ingesting {len(data)} nodes...")
+    
     for i, item in enumerate(data):
         node_id = item.get('id')
-        if not node_id:
-            stats.log_fail()
-            continue
-            
         raw_text = item.get('raw_text', " ")
-        
-        # Apply Enrichment Fix
         props = item.get('properties', {})
-        props = enrich_node_props(raw_text, props, node_id)
         
-        label = get_label_from_id(node_id)
-        vector = get_embedding_safe(raw_text)
+        # Determine Label & Name
+        label, display_name = get_category_and_name(node_id, raw_text)
         
-        if (i+1) % 50 == 0: print(f"   Ingested {i+1}...")
+        # Calculate Embedding (Essential for search later)
+        try:
+            # Tiny sleep to respect API limits
+            time.sleep(0.02)
+            vector = embeddings.embed_query(raw_text)
+        except:
+            vector = []
 
-        # Create Node
+        if (i+1) % 50 == 0: print(f"   Processed {i+1} nodes...")
+
+        # --- A. CREATE THE NODE ---
         try:
             graph.query(f"""
             MERGE (n:`{label}` {{id: $id}})
-            SET n:Node, n.text = $text, n.embedding = $vector, n += $props
-            """, params={"id": node_id, "text": raw_text, "vector": vector, "props": props})
+            SET n.name = $name,          // For Visuals
+                n.full_text = $text,     // For Reading
+                n.embedding = $vector,   // For AI Search
+                n += $props,             // All other properties
+                n:Node                   // Generic tag
+            """, params={
+                "id": node_id, 
+                "name": display_name, 
+                "text": raw_text, 
+                "vector": vector, 
+                "props": props
+            })
             stats.log_node(label)
         except Exception as e:
             print(f"❌ Error creating node {node_id}: {e}")
             stats.log_fail()
             continue
-
-        # Create Context Hubs (The Bridge)
-        if 'context' in props:
-            graph.query("""
-            MATCH (n {id: $id})
-            MERGE (c:Context {name: $ctx})
-            MERGE (n)-[:HAS_CONTEXT]->(c)
-            """, params={"id": node_id, "ctx": props['context']})
+        
+        # --- B. SOURCE GROUPING (Your Idea) ---
+        # Group items by their prefix parent (e.g. all 'gl_sum' items together)
+        if "_" in node_id:
+            # Logic: 'gl_sum_01' -> parent 'gl_sum'
+            # Logic: 'rt_night_01' -> parent 'rt_night'
+            parts = node_id.split('_')
+            
+            # Find where the number starts to split correctly
+            # Heuristic: Join everything except the last part (usually the number)
+            group_id = "_".join(parts[:-1]) 
+            
+            # Create a "Source" Hub
+            graph.query(f"""
+            MERGE (parent:Source {{id: $group_id}})
+            ON CREATE SET parent.name = $group_id
+            WITH parent
+            MATCH (child {{id: $child_id}})
+            MERGE (parent)-[:CONTAINS]->(child)
+            """, params={"group_id": group_id, "child_id": node_id})
             stats.log_relationship(1)
 
-    # 2. CREATE INDEX
-    print("🧠 Building Vector Index...")
-    graph.query("""
-    CREATE VECTOR INDEX `vector_index` IF NOT EXISTS
-    FOR (n:Node) ON (n.embedding)
-    OPTIONS {indexConfig: {`vector.dimensions`: 768, `vector.similarity_function`: 'cosine'}}
-    """)
-    
-    # 3. WAIT FOR INDEX (Critical Fix)
-    await_vector_index()
-
-    # 4. RUN STRUCTURAL LINKING (Context Triangulation)
-    print("🏗️  Triangulating Contexts...")
-    query_struct = """
-    MATCH (a)-[:HAS_CONTEXT]->(c:Context)<-[:HAS_CONTEXT]-(b)
-    WHERE elementId(a) < elementId(b)  // Avoid double counting
-    MERGE (a)-[:SHARED_CONTEXT]->(b)
-    RETURN count(*) as count
-    """
-    res = graph.query(query_struct)
-    count = res[0]['count'] if res else 0
-    print(f"   -> Created {count} Shared Context Links.")
-    stats.log_relationship(count)
-    
-    # 5. RUN VECTOR LINKING (The "Fuzzy" Logic)
-    print("🔗 Running Semantic Scan (Threshold 0.70)...")
-    # We scan for ANY semantic connection, not just Goal->Routine
-    query_vector = """
+    # --- C. CONTEXT CLUSTERING (Secondary Layer) ---
+    print("🔗 Linking Context Hubs...")
+    res = graph.query("""
     MATCH (n:Node)
-    WHERE n.embedding IS NOT NULL
-    CALL db.index.vector.queryNodes('vector_index', 3, n.embedding)
-    YIELD node AS candidate, score
-    WHERE score > 0.70 AND elementId(n) <> elementId(candidate)
-    MERGE (n)-[r:RELATED_TO]->(candidate)
-    ON CREATE SET r.score = score
+    WHERE n.context IS NOT NULL
+    MERGE (c:Context {name: n.context})
+    MERGE (n)-[:IN_CONTEXT]->(c)
     RETURN count(*) as count
-    """
-    res_vec = graph.query(query_vector)
-    count_vec = res_vec[0]['count'] if res_vec else 0
-    print(f"   -> Created {count_vec} Semantic Links.")
-    stats.log_relationship(count_vec)
+    """)
+    count = res[0]['count'] if res else 0
+    stats.log_relationship(count)
 
     stats.print_summary()
-    print("🎉 Graph Optimization Complete.")
+    print("🎉 Done! Open Neo4j and check the 'name' property.")
 
 if __name__ == "__main__":
-    # Ensure you are using the correct file
-    FILE_NAME = "apple_notes.json" 
+    # Robust file selection
+    target_file = "apple_notes.json"
+    if os.path.exists("apple_notes_golden.json"):
+        target_file = "apple_notes_golden.json"
     
-    if os.path.exists(FILE_NAME):
-        ingest_and_refine(FILE_NAME)
+    if os.path.exists(target_file):
+        ingest_final_graph(target_file)
     else:
-        print(f"❌ File {FILE_NAME} not found.")
+        print(f"❌ Error: '{target_file}' not found.")
