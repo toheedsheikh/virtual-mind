@@ -1,3 +1,6 @@
+# Loads the TickTick export into Neo4j. Gemini sorts each task into the hierarchy and 
+# pulls out relationships between items.
+
 import json
 import os
 import re
@@ -13,10 +16,10 @@ from langchain_core.output_parsers import JsonOutputParser
 load_dotenv()
 
 if not os.getenv("GOOGLE_API_KEY") or not os.getenv("NEO4J_URI"):
-    print("❌ Error: Missing API credentials.")
+    print("Error: Missing API credentials.")
     exit(1)
 
-print("🔌 Connecting to Neo4j & Gemini...")
+print("Connecting to Neo4j & Gemini...")
 try:
     graph = Neo4jGraph(
         url=os.getenv("NEO4J_URI"),
@@ -30,9 +33,9 @@ try:
         temperature=0, 
         model_kwargs={"response_mime_type": "application/json"}
     )
-    print("✅ System Online.")
+    print("System Online.")
 except Exception as e:
-    print(f"❌ Connection Failed: {e}")
+    print(f"Connection Failed: {e}")
     exit(1)
 
 # --- 2. HIERARCHY DEFINITION ---
@@ -65,12 +68,12 @@ class IngestionStats:
 
     def print_summary(self):
         duration = time.time() - self.start_time
-        print("\n📊 --- INGESTION STATS ---")
-        print(f"⏱️  Duration: {duration:.2f} seconds")
-        print(f"✅ Nodes Created: {self.nodes_created}")
-        print(f"❌ Nodes Failed: {self.nodes_failed}")
-        print(f"🔗 Relationships Created (approx): {self.relationships_created}")
-        print("\n🏷️  Node Breakdown by Label:")
+        print("\n--- INGESTION STATS ---")
+        print(f"Duration: {duration:.2f} seconds")
+        print(f"Nodes Created: {self.nodes_created}")
+        print(f"Nodes Failed: {self.nodes_failed}")
+        print(f"Relationships Created (approx): {self.relationships_created}")
+        print("\n Node Breakdown by Label:")
         for label, count in sorted(self.labels_count.items(), key=lambda x: x[1], reverse=True):
             print(f"   - {label}: {count}")
         print("--------------------------")
@@ -150,11 +153,11 @@ def get_embedding_safe(text):
         return []
 
 def process_ticktick_smart(file_path):
-    print(f"🚀 Reading {file_path}...")
+    print(f"Reading {file_path}...")
     with open(file_path, 'r', encoding='utf-8') as f:
         data = json.load(f)
     
-    print(f"🧠 Processing {len(data)} items. Generating AI Tags & Relations...")
+    print(f"Processing {len(data)} items. Generating AI Tags & Relations...")
     
     chain = CLASSIFY_PROMPT | llm | parser
 
@@ -260,12 +263,12 @@ def process_ticktick_smart(file_path):
                     stats.log_relationship(1)
 
         except Exception as e:
-            print(f"      ❌ Error processing item: {e}")
+            print(f"      Error processing item: {e}")
             stats.log_fail()
             continue
 
     # E. POST-PROCESSING: MAP SECTIONS TO CONTEXTS
-    print("🔗 Bridging Actions to Contexts...")
+    print("Bridging Actions to Contexts...")
     res = graph.query("""
     MATCH (s:Section), (c:Context)
     WHERE s.name = c.name
@@ -276,10 +279,10 @@ def process_ticktick_smart(file_path):
     stats.log_relationship(count)
 
     stats.print_summary()
-    print("🎉 TickTick Ingestion Complete.")
+    print("TickTick Ingestion Complete.")
 
 if __name__ == "__main__":
-    if os.path.exists("ticktick_updated.json"):
-        process_ticktick_smart("ticktick_updated.json")
-    else:
-        print("❌ File 'ticktick_updated.json' not found.")
+    path = "data/private/ticktick.json"
+    if not os.path.exists(path):
+        path = "data/sample/ticktick.json"
+    process_ticktick_smart(path)

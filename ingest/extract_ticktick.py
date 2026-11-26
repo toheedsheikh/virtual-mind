@@ -1,3 +1,6 @@
+# Pulls tasks, projects and tags from TickTick and saves them to 
+# data/private/ticktick.json.
+
 from ticktick.oauth2 import OAuth2
 from ticktick.api import TickTickClient
 import json
@@ -19,15 +22,15 @@ USERNAME = os.getenv("EMAIL")
 PASSWORD = os.getenv("PASSWORD")
 
 def main():
-    print("🔄 Connecting to TickTick...")
+    print("Connecting to TickTick...")
 
     # 1. Authenticate
     try:
         auth_client = OAuth2(client_id=CLIENT_ID, client_secret=CLIENT_SECRET, redirect_uri=REDIRECT_URI)
         client = TickTickClient(USERNAME, PASSWORD, auth_client)
-        print("✅ Login Successful! Downloading ALL data (Tasks, Notes, History)...")
+        print("Login Successful! Downloading ALL data (Tasks, Notes, History)...")
     except Exception as e:
-        print("\n❌ LOGIN FAILED")
+        print("\nLOGIN FAILED")
         print("---------------------------------------------------")
         print("If you use Google/Apple Sign-in, you need to set a password.")
         print("1. Go to TickTick.com -> Settings -> Account -> Password")
@@ -45,18 +48,33 @@ def main():
     clean_data = []
 
     # 3. Clean & Format Data
+    stats = {
+        "total_processed": 0,
+        "active_kept": 0,
+        "completed_skipped": 0,
+        "other_skipped": 0
+    }
+
     for task in tasks:
-        # --- LOGIC CHANGE: We now keep EVERYTHING (Notes, Completed, Active) ---
+        stats["total_processed"] += 1
         
         # Decode Status
         # 0 = Normal (Active)
         # 2 = Completed
-        # -1 = Abandoned/Deleted (Usually not returned, but good to handle)
+        # -1 = Abandoned/Deleted
         status_code = task.get('status')
-        status_label = "Active"
-        if status_code == 2:
-            status_label = "Completed"
         
+        # FILTER: Only keep Active (0)
+        if status_code != 0:
+            if status_code == 2:
+                stats["completed_skipped"] += 1
+            else:
+                stats["other_skipped"] += 1
+            continue
+            
+        stats["active_kept"] += 1
+        status_label = "Active"
+
         # Detect if it's a Note vs Task
         # TickTick notes are often tasks with specific flags or just text content.
         # We will treat them all as "Node" inputs, but capture the 'kind' if available.
@@ -77,11 +95,18 @@ def main():
         clean_data.append(item)
 
     # 4. Save to JSON
-    filename = "ticktick_all_data.json"
+    filename = "data/private/ticktick.json"
+    os.makedirs("data/private", exist_ok=True)
     with open(filename, "w", encoding="utf-8") as f:
         json.dump(clean_data, f, indent=4, default=str)
 
-    print(f"🎉 Done! Saved {len(clean_data)} items (Tasks & Notes) to '{filename}'")
+    print(f"Done! Saved {len(clean_data)} items to '{filename}'")
+    print("\n--- Extraction Stats ---")
+    print(f"Total Items Found: {stats['total_processed']}")
+    print(f"Active Items Kept: {stats['active_kept']}")
+    print(f"Completed Skipped: {stats['completed_skipped']}")
+    print(f"Others Skipped:    {stats['other_skipped']}")
+    print("------------------------")
 
 if __name__ == "__main__":
     main()

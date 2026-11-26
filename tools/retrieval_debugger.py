@@ -1,3 +1,6 @@
+# Small Streamlit page for looking at what the retrieval step returns and how the boosts 
+# change the ranking.
+
 import streamlit as st
 import os
 import json
@@ -9,7 +12,7 @@ import pyperclip
 
 # --- CONFIGURATION ---
 load_dotenv()
-st.set_page_config(page_title="Hybrid Retrieval Comparison", page_icon="⚖️", layout="wide")
+st.set_page_config(page_title="Hybrid Retrieval Comparison", page_icon="", layout="wide")
 
 # Custom CSS
 st.markdown("""
@@ -194,33 +197,33 @@ def get_k_neighbors(node_name, k=10):
         return [], f"Neighbor Retrieval Error: {str(e)}"
 
 # --- UI LAYOUT ---
-st.title("⚖️ Basic vs. Smart Retrieval Comparison")
+st.title("Basic vs. Smart Retrieval Comparison")
 st.markdown("Compare vector-only retrieval vs. context-aware multi-signal retrieval")
 
 # Use Case Selection
-st.header("📋 Use Case Presets")
+st.header("Use Case Presets")
 
 col1, col2, col3, col4 = st.columns(4)
 
 use_case = None
 
 with col1:
-    if st.button("🍽️ I'm Hungry"):
+    if st.button("I'm Hungry"):
         use_case = "hungry"
         st.session_state.query = "what should I cook, recipes with ingredients I have"
 
 with col2:
-    if st.button("😴 Feeling Lazy"):
+    if st.button("Feeling Lazy"):
         use_case = "lazy"
         st.session_state.query = "what should I do, passive, low energy content"
 
 with col3:
-    if st.button("⚡ Priority Focus"):
+    if st.button("Priority Focus"):
         use_case = "priority"
         st.session_state.query = "what is the most important thing to work on right now"
 
 with col4:
-    if st.button("😔 Feeling Down"):
+    if st.button("Feeling Down"):
         use_case = "emotional"
         st.session_state.query = "motivational, why should I keep going, memories of success"
 
@@ -228,7 +231,7 @@ st.markdown("---")
 
 # Sidebar Controls
 with st.sidebar:
-    st.header("⚙️ Configuration")
+    st.header("Configuration")
     top_k = st.slider("Number of Retrieved Nodes", min_value=1, max_value=20, value=5)
     k_neighbors = st.slider("Number of Neighbors per Node", min_value=1, max_value=50, value=5)
     show_boosting = st.checkbox("Show Boosting Details", value=True)
@@ -266,28 +269,28 @@ if query:
             'content_type': ['Recipe', 'Ingredient', 'Food'],
             'energy_level': 'medium'
         }
-        use_case_info = "🍽️ **Use Case: Food/Recipe Search** - Filtering for recipes and ingredients, medium energy level"
+        use_case_info = "**Use Case: Food/Recipe Search** - Filtering for recipes and ingredients, medium energy level"
     
     elif "lazy" in query.lower() or "passive" in query.lower() or "low energy" in query.lower():
         context_filters = {
             'energy_level': 'low',
             'content_type': ['Movie', 'Song', 'Podcast', 'Video']
         }
-        use_case_info = "😴 **Use Case: Low Energy Content** - Filtering for passive, low-energy entertainment"
+        use_case_info = "**Use Case: Low Energy Content** - Filtering for passive, low-energy entertainment"
     
     elif "important" in query.lower() or "priority" in query.lower() or "work on" in query.lower():
         context_filters = {
             'priority_filter': True,
             'status_filter': 'active'
         }
-        use_case_info = "⚡ **Use Case: Priority-Based** - Filtering for high-priority active tasks"
+        use_case_info = "**Use Case: Priority-Based** - Filtering for high-priority active tasks"
     
     elif "down" in query.lower() or "feel low" in query.lower() or "motivat" in query.lower():
         context_filters = {
             'sentiment': 'motivational',
             'content_type': ['Insight', 'Memory', 'Quote']
         }
-        use_case_info = "😔 **Use Case: Emotional Support** - Filtering for motivational and inspirational content"
+        use_case_info = "**Use Case: Emotional Support** - Filtering for motivational and inspirational content"
     
     if use_case_info:
         st.info(use_case_info)
@@ -296,10 +299,10 @@ if query:
     
     # --- BASIC RETRIEVAL (LEFT COLUMN) ---
     with col1:
-        st.subheader("📊 Basic Vector Search")
+        st.subheader("Basic Vector Search")
         st.markdown("*Semantic similarity only - no context filters*")
         
-        with st.spinner("🔄 Performing basic vector search..."):
+        with st.spinner("Performing basic vector search..."):
             basic_nodes, basic_error = basic_vector_search(query, top_k=top_k)
         
         if basic_error:
@@ -350,18 +353,18 @@ if query:
                 st.markdown("---")
             
             # Export basic results
-            if st.button("📋 Copy Basic Results", key="copy_basic"):
+            if st.button("Copy Basic Results", key="copy_basic"):
                 basic_df = pd.DataFrame(basic_results)
                 csv = basic_df.to_csv(index=False)
                 try:
                     pyperclip.copy(csv)
-                    st.success("✅ Copied!")
+                    st.success("Copied!")
                 except:
                     st.error("Failed to copy")
     
     # --- SMART RETRIEVAL (RIGHT COLUMN) ---
     with col2:
-        st.subheader("🧠 Smart Multi-Signal Retrieval")
+        st.subheader("Smart Multi-Signal Retrieval")
         if context_filters:
             st.markdown(f"*Context-aware with filters*")
             with st.expander("View Applied Filters"):
@@ -369,7 +372,7 @@ if query:
         else:
             st.markdown("*No context filters applied (generic query)*")
         
-        with st.spinner("🔄 Performing smart retrieval..."):
+        with st.spinner("Performing smart retrieval..."):
             smart_nodes, smart_error = smart_retrieval(query, top_k=top_k, context_filters=context_filters)
         
         if smart_error:
@@ -434,18 +437,18 @@ if query:
                 st.markdown("---")
             
             # Export smart results
-            if st.button("📋 Copy Smart Results", key="copy_smart"):
+            if st.button("Copy Smart Results", key="copy_smart"):
                 smart_df = pd.DataFrame(smart_results)
                 csv = smart_df.to_csv(index=False)
                 try:
                     pyperclip.copy(csv)
-                    st.success("✅ Copied!")
+                    st.success("Copied!")
                 except:
                     st.error("Failed to copy")
     
     # --- COMPARISON SUMMARY ---
     st.markdown("---")
-    st.header("🔄 Comparison Analysis")
+    st.header("Comparison Analysis")
     
     comp_col1, comp_col2, comp_col3 = st.columns(3)
     
@@ -453,18 +456,18 @@ if query:
         if len(basic_nodes) > 0 and len(smart_nodes) > 0:
             # Check if top result changed
             if basic_nodes[0]['name'] == smart_nodes[0]['name']:
-                st.info("✅ **Same Top Result**")
+                st.info("**Same Top Result**")
             else:
-                st.warning("⚠️ **Top Result Changed**")
+                st.warning("**Top Result Changed**")
                 st.markdown(f"- Basic: {basic_nodes[0]['name']}")
                 st.markdown(f"- Smart: {smart_nodes[0]['name']}")
     
     with comp_col2:
         if context_filters:
-            st.success("✅ **Filters Applied**")
+            st.success("**Filters Applied**")
             st.markdown(f"*{len(context_filters)} filter(s) active*")
         else:
-            st.info("ℹ️ **No Filters**")
+            st.info("**No Filters**")
             st.markdown("*Generic query detected*")
     
     with comp_col3:
@@ -474,7 +477,7 @@ if query:
     
     # Side-by-side comparison table
     st.markdown("---")
-    st.subheader("📊 Side-by-Side Comparison Table")
+    st.subheader("Side-by-Side Comparison Table")
     
     comparison_data = []
     max_results = max(len(basic_nodes), len(smart_nodes))
@@ -504,7 +507,7 @@ if query:
     st.dataframe(comparison_df, use_container_width=True, hide_index=True)
     
     # Export comparison
-    if st.button("📥 Download Comparison CSV"):
+    if st.button("Download Comparison CSV"):
         csv = comparison_df.to_csv(index=False)
         st.download_button(
             label="Download CSV",
@@ -514,4 +517,4 @@ if query:
         )
 
 else:
-    st.info("👈 Enter a query or select a use case to compare retrieval methods")
+    st.info("Enter a query or select a use case to compare retrieval methods")

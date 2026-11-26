@@ -1,3 +1,7 @@
+# Loads the notes JSON into Neo4j. The note prefix (act/, cpt/, ...) decides the node 
+# label, each note gets a Source node, and shared contexts become hub nodes. Embeddings 
+# come from Gemini.
+
 import json
 import os
 import time
@@ -13,10 +17,10 @@ from langchain_google_genai import GoogleGenerativeAIEmbeddings
 load_dotenv()
 
 if not os.getenv("GOOGLE_API_KEY") or not os.getenv("NEO4J_URI"):
-    print("❌ Error: Missing API keys.")
+    print("Error: Missing API keys.")
     sys.exit(1)
 
-print("🔌 Connecting to Neo4j...")
+print("Connecting to Neo4j...")
 try:
     graph = Neo4jGraph(
         url=os.getenv("NEO4J_URI"),
@@ -24,9 +28,9 @@ try:
         password=os.getenv("NEO4J_PASSWORD")
     )
     embeddings = GoogleGenerativeAIEmbeddings(model="models/text-embedding-004")
-    print("✅ Connected.")
+    print("Connected.")
 except Exception as e:
-    print(f"❌ Connection Failed: {e}")
+    print(f"Connection Failed: {e}")
     sys.exit(1)
 
 # --- STATS TRACKER ---
@@ -50,12 +54,12 @@ class IngestionStats:
 
     def print_summary(self):
         duration = time.time() - self.start_time
-        print("\n📊 --- INGESTION STATS ---")
-        print(f"⏱️  Duration: {duration:.2f} seconds")
-        print(f"✅ Nodes Created: {self.nodes_created}")
-        print(f"❌ Nodes Failed: {self.nodes_failed}")
-        print(f"🔗 Relationships Created (approx): {self.relationships_created}")
-        print("\n🏷️  Node Breakdown by Label:")
+        print("\n--- INGESTION STATS ---")
+        print(f"Duration: {duration:.2f} seconds")
+        print(f"Nodes Created: {self.nodes_created}")
+        print(f"Nodes Failed: {self.nodes_failed}")
+        print(f"Relationships Created (approx): {self.relationships_created}")
+        print("\n Node Breakdown by Label:")
         for label, count in sorted(self.labels_count.items(), key=lambda x: x[1], reverse=True):
             print(f"   - {label}: {count}")
         print("--------------------------")
@@ -315,21 +319,21 @@ def get_config_for_id(node_id):
     return None, None
 
 def ingest_final_graph(file_path):
-    print("🧹 Wiping database for a clean start...")
+    print("Wiping database for a clean start...")
     graph.query("MATCH (n) DETACH DELETE n")
     
     # Create Ego Node
-    print("👤 Creating Ego Node (Toheed)...")
-    graph.query("MERGE (u:Entity {id: 'USER_ME'}) SET u.name='Toheed', u.type='Self'")
+    print("Creating the node that stands for you...")
+    graph.query("MERGE (u:Entity {id: 'USER_ME'}) SET u.name=$name, u.type='Self'", {'name': os.getenv('OWNER_NAME', 'Me')})
     stats.log_node("Entity")
 
     with open(file_path, 'r', encoding='utf-8') as f:
         data = json.load(f)
         
-    print(f"🚀 Ingesting {len(data)} nodes...")
+    print(f"Ingesting {len(data)} nodes...")
     
     # 1. Create Source Nodes (The Parents)
-    print("🏗️  Creating Source Hubs...")
+    print(" Creating Source Hubs...")
     created_sources = set()
     for prefix, config in PREFIX_CONFIG.items():
         # Only create source if it appears in data? Or pre-create all?
@@ -459,7 +463,7 @@ def ingest_final_graph(file_path):
         stats.log_relationship(1)
 
     # --- C. CONTEXT CLUSTERING ---
-    print("🔗 Linking Context Hubs...")
+    print("Linking Context Hubs...")
     res = graph.query("""
     MATCH (n:Node)
     WHERE n.context IS NOT NULL
@@ -471,15 +475,16 @@ def ingest_final_graph(file_path):
     stats.log_relationship(count)
 
     stats.print_summary()
-    print("🎉 Done! Open Neo4j and check the 'name' property.")
+    print("Done! Open Neo4j and check the 'name' property.")
 
 if __name__ == "__main__":
     # Robust file selection
-    target_file = "apple_notes.json"
-    if os.path.exists("apple_notes_golden.json"):
-        target_file = "apple_notes_golden.json"
+    # your own export goes in data/private (gitignored), otherwise use the sample
+    target_file = "data/private/apple_notes.json"
+    if not os.path.exists(target_file):
+        target_file = "data/sample/apple_notes.json"
     
     if os.path.exists(target_file):
         ingest_final_graph(target_file)
     else:
-        print(f"❌ Error: '{target_file}' not found.")
+        print(f"Error: '{target_file}' not found.")
