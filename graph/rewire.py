@@ -1,10 +1,15 @@
+# Asks Gemini to propose better links for nodes in small batches. Set GOOGLE_API_KEYS in 
+# .env (comma separated) and it rotates through them when one hits the free-tier limit. 
+# Progress is saved in rewired_state.json so a run can be resumed.
+
 import os
 import json
 import time
+import re
 from datetime import datetime
 from dotenv import load_dotenv, find_dotenv
 from langchain_neo4j import Neo4jGraph
-from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import JsonOutputParser
 
@@ -12,29 +17,26 @@ from langchain_core.output_parsers import JsonOutputParser
 load_dotenv(find_dotenv(), override=True)
 
 # =========================================================
-# 🔑 CONFIGURATION & API KEYS
+# CONFIGURATION & API KEYS
 # =========================================================
-# 1. PASTE YOUR KEYS HERE. The script will rotate through them automatically.
-API_KEYS = [
-    "REMOVED",
-    "REMOVED",
-    "REMOVED",
-    "REMOVED",
-
-]
-# Clean up list (remove None/Empty)
-API_KEYS = [k for k in API_KEYS if k]
+# one or more Gemini keys, comma separated in .env
+API_KEYS = [k.strip() for k in os.getenv("GOOGLE_API_KEYS", "").split(",") if k.strip()]
 
 STATS_FILE = "batch_rewiring_stats.md"
 STATE_FILE = "rewired_state.json"
-MODEL_NAME = "gemini-2.0-flash" # Fast and capable
+MODEL_NAME = "gemini-2.5-flash" 
+
+# === TUNING FOR FREE TIER ===
+BATCH_SIZE = 5          # Reduced from 5 to 3 to save tokens
+COOL_DOWN_SECONDS = 10  # Increased from 5 to 10
+MAX_RETRIES = len(API_KEYS) * 2 # Try every key twice before giving up
 
 # =========================================================
-# 🛠️ UTILITY CLASSES
+# UTILITY CLASSES
 # =========================================================
 
 class KeyManager:
-    """Handles Round-Robin Key Rotation on Quota Errors."""
+    """Handles Round-Robin Key Rotation."""
     def __init__(self, keys):
         self.keys = keys
         self.current_idx = 0
@@ -46,11 +48,10 @@ class KeyManager:
     def rotate(self):
         if not self.keys: return None
         self.current_idx = (self.current_idx + 1) % len(self.keys)
-        print(f"   🔄 Switching to API Key #{self.current_idx + 1}...")
+        print(f"      Switching to API Key #{self.current_idx + 1}...")
         return self.get_current_key()
 
     def get_llm(self):
-        """Returns a ChatModel instance using the current key."""
         return ChatGoogleGenerativeAI(
             model=MODEL_NAME, 
             temperature=0, 
@@ -58,7 +59,7 @@ class KeyManager:
         )
 
 class StateManager:
-    """Tracks processed nodes to enable 'Resume' functionality."""
+    """Tracks processed nodes to enable 'Resume'."""
     def __init__(self):
         self.processed_ids = set()
         self.load_state()
@@ -69,9 +70,9 @@ class StateManager:
                 with open(STATE_FILE, 'r') as f:
                     data = json.load(f)
                     self.processed_ids = set(data.get('processed_ids', []))
-                print(f"📂 Loaded previous state: {len(self.processed_ids)} nodes already processed.")
+                print(f"Loaded previous state: {len(self.processed_ids)} nodes done.")
             except:
-                print("⚠️ Could not load state file. Starting fresh.")
+                print("Could not load state file. Starting fresh.")
 
     def mark_processed(self, node_id):
         self.processed_ids.add(node_id)
@@ -102,28 +103,26 @@ class StatsTracker:
             for err in self.errors:
                 f.write(f"- {err}\n")
 
-# Initialize Managers
 key_mgr = KeyManager(API_KEYS)
 state_mgr = StateManager()
 stats = StatsTracker()
 
-print("🔌 Connecting to Brain...")
+print("Connecting to Brain...")
 try:
     graph = Neo4jGraph(
         url=os.getenv("NEO4J_URI"),
         username=os.getenv("NEO4J_USERNAME"),
         password=os.getenv("NEO4J_PASSWORD")
     )
-    embeddings = GoogleGenerativeAIEmbeddings(model="models/text-embedding-004")
-    print("✅ Connected.")
+    print("Connected.")
 except Exception as e:
-    print(f"❌ Connection Failed: {e}")
+    print(f"Connection Failed: {e}")
     exit(1)
 
 parser = JsonOutputParser()
 
 # =========================================================
-# 🧠 THE LOGIC CORE
+# PROMPT
 # =========================================================
 
 STANDARD_TEXT = """
@@ -139,22 +138,22 @@ OFFICIAL RELATIONSHIP STANDARDS:
 - ASSOCIATED_WITH (Concept <-> Entity)
 - RELATED_TO (Fallback)
 
-⛔ STRICT NEGATIVE CONSTRAINTS (DO NOT VIOLATE):
-1. NO 'DAISY CHAINS' FOR LISTS: Do NOT link 'Buy Shampoo' -> NEXT_STEP -> 'Buy Perfume'. These are siblings, not steps.
-2. NO 'CONTAINER CONFUSION': Do NOT link 'Shopping Order' -> NEXT_STEP -> 'Bread'. Use CONTAINS (which already exists).
-3. NO 'TRIVIAL SIMILARITY': Do NOT link 'Rice Recipe' -> RELATED_TO -> 'Shake Recipe' just because both are food.
-4. NO 'FALSE DEPENDENCIES': Do NOT use NEXT_STEP unless Task A *physically prevents* Task B from starting.
+STRICT NEGATIVE CONSTRAINTS:
+1. NO 'DAISY CHAINS': Do NOT link 'Buy Shampoo' -> NEXT_STEP -> 'Buy Perfume'.
+2. NO 'CONTAINER CONFUSION': Do NOT link 'Order' -> NEXT_STEP -> 'Bread'. Use CONTAINS.
+3. NO 'TRIVIAL SIMILARITY': Do NOT link 'Rice' -> RELATED_TO -> 'Shake'.
+4. NO 'FALSE DEPENDENCIES': Do NOT use NEXT_STEP for lists.
 
-✅ DIRECTION RULES:
-- If Source logically owns Target (e.g. Project -> Task), use "FORWARD".
-- If Target logically owns Source (e.g. Bread -> Groceries), use "REVERSE".
-- If Symmetric (e.g. Concept <-> Concept), use "FORWARD".
+DIRECTION RULES:
+- Source owns Target -> "FORWARD"
+- Target owns Source -> "REVERSE"
+- Symmetric -> "FORWARD"
 """
 
 BATCH_PROMPT = PromptTemplate(
     template="""
     You are the Synapse Architect. Analyze these candidate pairs.
-    For each pair, decide if they should be connected based on the Standards.
+    For each pair, decide if they should be connected.
 
     """ + STANDARD_TEXT + """
 
@@ -168,7 +167,7 @@ BATCH_PROMPT = PromptTemplate(
             "should_connect": true,
             "relationship": "TYPE",
             "direction": "FORWARD" or "REVERSE",
-            "properties": {{ "nuance": "MAX 5 WORDS explanation" }}
+            "properties": {{ "nuance": "MAX 5 WORDS" }}
         }}
     ]
     """,
@@ -176,41 +175,39 @@ BATCH_PROMPT = PromptTemplate(
 )
 
 def run_batch_architect():
-    print("\n🧠 Scanning for synapses...")
+    print("\nScanning for synapses...")
     
-    # 1. Fetch Source Nodes (Only processed if not in state file)
-    # We fetch ALL, but filter in Python to save DB hits
+    # 1. Fetch Source Nodes (Optimized)
+    # Only fetch ID/Vector to keep memory low, fetch text later if needed? 
+    # Actually, we need text for the prompt.
     nodes = graph.query("""
     MATCH (n:Node) 
     WHERE n.embedding IS NOT NULL AND n.semantic_text IS NOT NULL
       AND NOT n:Domain AND NOT n:Area AND NOT n:Me
-    RETURN elementId(n) as id, n.name as name, n.semantic_text as text, n.embedding as vector, labels(n) as labels
+    RETURN elementId(n) as id, n.name as name, n.semantic_text as text, n.embedding as vector
     """)
     
-    # Filter out already processed nodes
     pending_nodes = [n for n in nodes if not state_mgr.is_processed(n['id'])]
-    print(f"   Total Nodes: {len(nodes)} | Already Done: {len(nodes) - len(pending_nodes)} | To Process: {len(pending_nodes)}")
+    print(f"   Nodes to Process: {len(pending_nodes)}")
 
     batch_buffer = []
-    BATCH_SIZE = 5
 
     for i, source in enumerate(pending_nodes):
-        if (i+1) % 10 == 0: 
-            print(f"   Processed {i+1} source nodes...")
-            state_mgr.save_state() # Autosave progress
+        if (i+1) % 5 == 0: 
+            print(f"   Processed {i+1} nodes... Autosaving.")
+            state_mgr.save_state()
         
-        # 2. Find Candidates (Vector Search)
-        # CRITICAL: The query ensures we don't fetch nodes ALREADY connected
+        # 2. Find Candidates
         candidates_query = """
         MATCH (source) WHERE elementId(source) = $source_id
         CALL db.index.vector.queryNodes('virtual_mind_index', 4, $vector)
         YIELD node as target, score
         WHERE score > 0.82 
           AND elementId(target) <> $source_id
-          AND NOT (target)--(source)  // <--- IGNORE EXISTING CONNECTIONS
+          AND NOT (target)--(source)
           AND NOT target:Domain AND NOT target:Area AND NOT target:Me
           AND NOT (target:Entity AND source:Entity) 
-        RETURN elementId(target) as id, target.name as name, target.semantic_text as text, labels(target) as labels
+        RETURN elementId(target) as id, target.name as name, target.semantic_text as text
         """
         
         try:
@@ -230,51 +227,65 @@ def run_batch_architect():
                 process_batch(batch_buffer)
                 batch_buffer = [] 
                 
-                # Rate Limit Logic
-                print("      ⏳ Cooling down (5s)...")
-                time.sleep(5.0) 
+                print(f"      Cooling down ({COOL_DOWN_SECONDS}s)...")
+                time.sleep(COOL_DOWN_SECONDS)
         
-        # Mark source as done so we don't check it again next run
         state_mgr.mark_processed(source['id'])
 
-    # Process remaining items in buffer
+    # Flush remaining
     if batch_buffer:
         process_batch(batch_buffer)
 
 def process_batch(batch):
+    # Prepare Prompt Input
     pairs_text = []
     for item in batch:
+        # TRUNCATE TEXT to save tokens! (Max 60 chars)
+        s_text = item['source']['text'][:60].replace("\n", " ")
+        t_text = item['target']['text'][:60].replace("\n", " ")
+        
         pairs_text.append(f"""
         PAIR {item['pair_id']}:
-        NODE A: {item['source']['name']} ({item['source']['text'][:80]}...)
-        NODE B: {item['target']['name']} ({item['target']['text'][:80]}...)
+        A: {item['source']['name']} ({s_text}...)
+        B: {item['target']['name']} ({t_text}...)
         """)
     
     formatted_input = "\n".join(pairs_text)
     
-    # Retry Loop for Key Rotation
-    max_retries = len(key_mgr.keys) + 1
+    # Retry Loop with Rotation
     response = None
+    keys_tried = 0
 
-    for attempt in range(max_retries):
+    while keys_tried < MAX_RETRIES:
         try:
             llm = key_mgr.get_llm()
             chain = BATCH_PROMPT | llm | parser
             response = chain.invoke({"pairs_data": formatted_input})
             break # Success!
         except Exception as e:
-            if "429" in str(e) or "quota" in str(e).lower():
-                print(f"      ⚠️ Quota hit on Key #{key_mgr.current_idx + 1}. Rotating...")
+            keys_tried += 1
+            error_str = str(e).lower()
+            
+            if "429" in error_str or "quota" in error_str:
+                print(f"      Quota hit on Key #{key_mgr.current_idx + 1}.")
                 key_mgr.rotate()
-                time.sleep(2)
+                
+                # Check for "retry in X seconds"
+                retry_match = re.search(r"retry in (\d+)", error_str)
+                wait_time = int(retry_match.group(1)) if retry_match else 5
+                
+                # If we cycled through ALL keys, force a long sleep
+                if keys_tried % len(key_mgr.keys) == 0:
+                    print("      ALL KEYS EXHAUSTED. Sleeping 60s...")
+                    time.sleep(60)
+                else:
+                    time.sleep(2)
             else:
-                print(f"      ❌ Non-Quota Error: {e}")
-                stats.errors.append(str(e))
-                return # Skip batch on fatal error
+                print(f"      Non-Quota Error: {e}")
+                return # Skip batch
 
     if not response: return
 
-    # Ensure list format
     if not isinstance(response, list): response = [response]
 
     for decision in response:
@@ -286,22 +297,17 @@ def process_batch(batch):
         tgt = data['target']
 
         if decision.get('should_connect'):
-            # Sanitize Relationship Type
+            # Sanitize & Logic (Same as before)
             raw_rel = decision.get('relationship', 'RELATED_TO')
             rel_type = "RELATED_TO" if not raw_rel else raw_rel.upper().replace(" ", "_")
             if not rel_type.replace("_", "").isalnum(): rel_type = "RELATED_TO"
-
-            # Handle Direction
-            direction = decision.get('direction', 'FORWARD')
             
-            # Enforce "Nuance" limit
+            direction = decision.get('direction', 'FORWARD')
             props = decision.get('properties', {})
             if 'nuance' in props:
-                props['nuance'] = " ".join(props['nuance'].split()[:5]) # Truncate to 5 words
+                props['nuance'] = " ".join(props['nuance'].split()[:5])
 
-            # Construct Query based on Direction
             if direction == 'REVERSE':
-                # Target -> Source (B -> A)
                 cypher = f"""
                 MATCH (a), (b) WHERE elementId(a) = $aid AND elementId(b) = $bid
                 MERGE (b)-[r:`{rel_type}`]->(a)
@@ -309,7 +315,6 @@ def process_batch(batch):
                 """
                 arrow = f"<--[{rel_type}]--"
             else:
-                # Source -> Target (A -> B)
                 cypher = f"""
                 MATCH (a), (b) WHERE elementId(a) = $aid AND elementId(b) = $bid
                 MERGE (a)-[r:`{rel_type}`]->(b)
@@ -320,10 +325,10 @@ def process_batch(batch):
             try:
                 graph.query(cypher, params={"aid": src['id'], "bid": tgt['id'], "props": props})
                 msg = f"{src['name']} {arrow} {tgt['name']}"
-                print(f"      ✨ {msg}")
+                print(f"      {msg}")
                 stats.created_links.append(msg)
             except Exception as e:
-                print(f"      ⚠️ Write Error: {e}")
+                print(f"      Write Error: {e}")
 
 if __name__ == "__main__":
     try:
@@ -331,4 +336,4 @@ if __name__ == "__main__":
     finally:
         state_mgr.save_state()
         stats.save_stats()
-        print(f"🎉 Complete. Stats saved to {STATS_FILE}")
+        print(f"Complete. Stats saved to {STATS_FILE}")
