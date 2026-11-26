@@ -1,0 +1,214 @@
+[
+  {
+    "id": "s001",
+    "type": "TickTickItem",
+    "title": "Morning routine",
+    "content": "- walk\n- write top three tasks\n- water",
+    "status": "Active",
+    "project": "Inbox",
+    "priority": 0,
+    "tags": [
+      "routine"
+    ],
+    "due_date": null,
+    "created_time": "2025-09-01T08:00:00.000+0000",
+    "completed_time": null
+  },
+  {
+    "id": "s002",
+    "type": "TickTickItem",
+    "title": "Renew gym membership",
+    "content": "Check the yearly plan price first",
+    "status": "Active",
+    "project": "Errands",
+    "priority": 3,
+    "tags": [],
+    "due_date": "2025-10-05T04:30:00.000+0000",
+    "created_time": "2025-09-01T08:00:00.000+0000",
+    "completed_time": null
+  },
+  {
+    "id": "s003",
+    "type": "TickTickItem",
+    "title": "Finish Neo4j course module 3",
+    "content": "Cypher aggregations and path queries",
+    "status": "Active",
+    "project": "Learning",
+    "priority": 4,
+    "tags": [
+      "tech"
+    ],
+    "due_date": "2025-10-02T04:30:00.000+0000",
+    "created_time": "2025-09-01T08:00:00.000+0000",
+    "completed_time": null
+  },
+  {
+    "id": "s004",
+    "type": "TickTickItem",
+    "title": "Buy: paneer, oats, eggs, bananas",
+    "content": "",
+    "status": "Active",
+    "project": "Shopping",
+    "priority": 1,
+    "tags": [],
+    "due_date": null,
+    "created_time": "2025-09-01T08:00:00.000+0000",
+    "completed_time": null
+  },
+  {
+    "id": "s005",
+    "type": "TickTickItem",
+    "title": "Write README for the notes project",
+    "content": "Keep it short. Setup + limitations.",
+    "status": "Active",
+    "project": "Projects",
+    "priority": 5,
+    "tags": [
+      "tech",
+      "writing"
+    ],
+    "due_date": "2025-10-01T04:30:00.000+0000",
+    "created_time": "2025-09-01T08:00:00.000+0000",
+    "completed_time": null
+  },
+  {
+    "id": "s006",
+    "type": "TickTickItem",
+    "title": "Call mom",
+    "content": "",
+    "status": "Active",
+    "project": "Personal",
+    "priority": 3,
+    "tags": [],
+    "due_date": "2025-09-28T12:00:00.000+0000",
+    "created_time": "2025-09-01T08:00:00.000+0000",
+    "completed_time": null
+  },
+  {
+    "id": "s007",
+    "type": "TickTickItem",
+    "title": "Book dentist appointment",
+    "content": "",
+    "status": "Active",
+    "project": "Errands",
+    "priority": 2,
+    "tags": [],
+    "due_date": null,
+    "created_time": "2025-09-01T08:00:00.000+0000",
+    "completed_time": null
+  },
+  {
+    "id": "s008",
+    "type": "TickTickItem",
+    "title": "Read 20 pages of DDIA",
+    "content": "Chapter 3, storage engines",
+    "status": "Active",
+    "project": "Learning",
+    "priority": 2,
+    "tags": [
+      "tech"
+    ],
+    "due_date": null,
+    "created_time": "2025-09-01T08:00:00.000+0000",
+    "completed_time": null
+  },
+  {
+    "id": "s009",
+    "type": "TickTickItem",
+    "title": "Plan weekend trip",
+    "content": "Look at trains first, then stays",
+    "status": "Active",
+    "project": "Personal",
+    "priority": 1,
+    "tags": [],
+    "due_date": null,
+    "created_time": "2025-09-01T08:00:00.000+0000",
+    "completed_time": null
+  },
+  {
+    "id": "s010",
+    "type": "TickTickItem",
+    "title": "Fix the failing retry logic in the scraper",
+    "content": "Backoff is not resetting after a success",
+    "status": "Active",
+    "project": "Projects",
+    "priority": 5,
+    "tags": [
+      "tech"
+    ],
+    "due_date": "2025-09-30T04:30:00.000+0000",
+    "created_time": "2025-09-01T08:00:00.000+0000",
+    "completed_time": null
+  },
+  {
+    "id": "s011",
+    "type": "TickTickItem",
+    "title": "Submit electricity bill",
+    "content": "",
+    "status": "Completed",
+    "project": "Errands",
+    "priority": 3,
+    "tags": [],
+    "due_date": null,
+    "created_time": "2025-09-01T08:00:00.000+0000",
+    "completed_time": "2025-09-20T10:00:00.000+0000"
+  },
+  {
+    "id": "s012",
+    "type": "TickTickItem",
+    "title": "Watch the Neo4j vector index talk",
+    "content": "",
+    "status": "Active",
+    "project": "Learning",
+    "priority": 1,
+    "tags": [
+      "tech"
+    ],
+    "due_date": null,
+    "created_time": "2025-09-01T08:00:00.000+0000",
+    "completed_time": null
+  },
+  {
+    "id": "s013",
+    "type": "TickTickItem",
+    "title": "Meal prep: masala oats x3",
+    "content": "",
+    "status": "Active",
+    "project": "Health",
+    "priority": 2,
+    "tags": [
+      "food"
+    ],
+    "due_date": null,
+    "created_time": "2025-09-01T08:00:00.000+0000",
+    "completed_time": null
+  },
+  {
+    "id": "s014",
+    "type": "TickTickItem",
+    "title": "Weekly review",
+    "content": "What got done, what slipped, what to drop",
+    "status": "Active",
+    "project": "Inbox",
+    "priority": 3,
+    "tags": [
+      "routine"
+    ],
+    "due_date": null,
+    "created_time": "2025-09-01T08:00:00.000+0000",
+    "completed_time": null
+  },
+  {
+    "id": "s015",
+    "type": "TickTickItem",
+    "title": "Update resume with latest project",
+    "content": "",
+    "status": "Active",
+    "project": "Projects",
+    "priority": 4,
+    "tags": [],
+    "due_date": "2025-10-10T04:30:00.000+0000",
+    "created_time": "2025-09-01T08:00:00.000+0000",
+    "completed_time": null
+  }
+]

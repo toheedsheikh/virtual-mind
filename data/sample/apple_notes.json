@@ -1,0 +1,415 @@
+[
+  {
+    "id": "gl_tech_01",
+    "raw_text": "Build a small RAG app over my own notes",
+    "strategy": "EXPLODE",
+    "primary_label": "Action",
+    "properties": {
+      "type": "Goal",
+      "domain": "Tech"
+    }
+  },
+  {
+    "id": "gl_tech_02",
+    "raw_text": "Learn Neo4j Cypher properly",
+    "strategy": "EXPLODE",
+    "primary_label": "Action",
+    "properties": {
+      "type": "Goal",
+      "domain": "Tech"
+    }
+  },
+  {
+    "id": "gl_sum_01",
+    "raw_text": "Finish the portfolio site",
+    "strategy": "EXPLODE",
+    "primary_label": "Action",
+    "properties": {
+      "type": "Goal",
+      "context": "Summer Break",
+      "domain": "Tech"
+    }
+  },
+  {
+    "id": "gl_pers_01",
+    "raw_text": "Speak up more in meetings",
+    "strategy": "EXPLODE",
+    "primary_label": "Action",
+    "properties": {
+      "type": "Goal",
+      "domain": "Personality"
+    }
+  },
+  {
+    "id": "rt_morn_01",
+    "raw_text": "10 minute walk before opening the laptop",
+    "strategy": "EXPLODE",
+    "primary_label": "Action",
+    "properties": {
+      "type": "Routine",
+      "frequency": "Daily",
+      "time": "Morning"
+    }
+  },
+  {
+    "id": "rt_morn_02",
+    "raw_text": "Write the three things for today",
+    "strategy": "EXPLODE",
+    "primary_label": "Action",
+    "properties": {
+      "type": "Routine",
+      "frequency": "Daily",
+      "time": "Morning"
+    }
+  },
+  {
+    "id": "rt_night_01",
+    "raw_text": "Phone on charge outside the bedroom",
+    "strategy": "EXPLODE",
+    "primary_label": "Action",
+    "properties": {
+      "type": "Routine",
+      "frequency": "Daily",
+      "time": "Night"
+    }
+  },
+  {
+    "id": "rt_night_02",
+    "raw_text": "Read a few pages of a book",
+    "strategy": "EXPLODE",
+    "primary_label": "Action",
+    "properties": {
+      "type": "Routine",
+      "frequency": "Daily",
+      "time": "Night"
+    }
+  },
+  {
+    "id": "wo_01",
+    "raw_text": "Squats 4x8",
+    "strategy": "EXPLODE",
+    "primary_label": "Action",
+    "properties": {
+      "type": "Exercise",
+      "target": "Legs"
+    }
+  },
+  {
+    "id": "wo_02",
+    "raw_text": "Pull ups 3x6",
+    "strategy": "EXPLODE",
+    "primary_label": "Action",
+    "properties": {
+      "type": "Exercise",
+      "target": "Back"
+    }
+  },
+  {
+    "id": "wo_03",
+    "raw_text": "Overhead press 3x8",
+    "strategy": "EXPLODE",
+    "primary_label": "Action",
+    "properties": {
+      "type": "Exercise",
+      "target": "Shoulders"
+    }
+  },
+  {
+    "id": "bk_01",
+    "raw_text": "Atomic Habits",
+    "strategy": "EXPLODE",
+    "primary_label": "Resource",
+    "properties": {
+      "type": "Book",
+      "domain": "Habits",
+      "status": "Read"
+    }
+  },
+  {
+    "id": "bk_02",
+    "raw_text": "Designing Data-Intensive Applications",
+    "strategy": "EXPLODE",
+    "primary_label": "Resource",
+    "properties": {
+      "type": "Book",
+      "domain": "Backend",
+      "status": "To Read"
+    }
+  },
+  {
+    "id": "bk_03",
+    "raw_text": "Deep Work",
+    "strategy": "EXPLODE",
+    "primary_label": "Resource",
+    "properties": {
+      "type": "Book",
+      "domain": "Focus",
+      "status": "Read"
+    }
+  },
+  {
+    "id": "tw_01",
+    "raw_text": "Severance",
+    "strategy": "EXPLODE",
+    "primary_label": "Resource",
+    "properties": {
+      "type": "Show",
+      "status": "To Watch"
+    }
+  },
+  {
+    "id": "tw_02",
+    "raw_text": "The Bear",
+    "strategy": "EXPLODE",
+    "primary_label": "Resource",
+    "properties": {
+      "type": "Show",
+      "status": "To Watch"
+    }
+  },
+  {
+    "id": "wd_01",
+    "raw_text": "Interstellar",
+    "strategy": "EXPLODE",
+    "primary_label": "Resource",
+    "properties": {
+      "type": "Movie",
+      "status": "Watched"
+    }
+  },
+  {
+    "id": "wd_02",
+    "raw_text": "Whiplash",
+    "strategy": "EXPLODE",
+    "primary_label": "Resource",
+    "properties": {
+      "type": "Movie",
+      "status": "Watched"
+    }
+  },
+  {
+    "id": "rcp_01",
+    "raw_text": "Paneer bhurji",
+    "strategy": "EXPLODE",
+    "primary_label": "Resource",
+    "properties": {
+      "type": "Recipe",
+      "cuisine": "Indian"
+    }
+  },
+  {
+    "id": "rcp_02",
+    "raw_text": "Masala oats",
+    "strategy": "EXPLODE",
+    "primary_label": "Resource",
+    "properties": {
+      "type": "Recipe",
+      "cuisine": "Indian"
+    }
+  },
+  {
+    "id": "food_01",
+    "raw_text": "Paneer",
+    "strategy": "EXPLODE",
+    "primary_label": "Entity",
+    "properties": {
+      "type": "Food",
+      "category": "Protein"
+    }
+  },
+  {
+    "id": "food_02",
+    "raw_text": "Oats",
+    "strategy": "EXPLODE",
+    "primary_label": "Entity",
+    "properties": {
+      "type": "Food",
+      "category": "Carbs"
+    }
+  },
+  {
+    "id": "food_03",
+    "raw_text": "Eggs",
+    "strategy": "EXPLODE",
+    "primary_label": "Entity",
+    "properties": {
+      "type": "Food",
+      "category": "Protein"
+    }
+  },
+  {
+    "id": "ppl_01",
+    "raw_text": "Rohan (college friend, always up for chess)",
+    "strategy": "EXPLODE",
+    "primary_label": "Entity",
+    "properties": {
+      "type": "Person",
+      "context": "College"
+    }
+  },
+  {
+    "id": "ppl_02",
+    "raw_text": "Meera (mentor from the internship)",
+    "strategy": "EXPLODE",
+    "primary_label": "Entity",
+    "properties": {
+      "type": "Person",
+      "context": "Work"
+    }
+  },
+  {
+    "id": "shop_01",
+    "raw_text": "Decathlon",
+    "strategy": "EXPLODE",
+    "primary_label": "Entity",
+    "properties": {
+      "type": "Brand",
+      "category": "Sports"
+    }
+  },
+  {
+    "id": "shop_02",
+    "raw_text": "Croma",
+    "strategy": "EXPLODE",
+    "primary_label": "Entity",
+    "properties": {
+      "type": "Brand",
+      "category": "Electronics"
+    }
+  },
+  {
+    "id": "idea_01",
+    "raw_text": "A browser extension that summarizes the tab I have had open for a week",
+    "strategy": "KEEP_WHOLE",
+    "primary_label": "Concept",
+    "properties": {
+      "type": "Project Idea",
+      "domain": "Productivity"
+    }
+  },
+  {
+    "id": "idea_02",
+    "raw_text": "Small CLI that turns my voice memos into dated markdown notes",
+    "strategy": "KEEP_WHOLE",
+    "primary_label": "Concept",
+    "properties": {
+      "type": "Project Idea",
+      "domain": "Automation"
+    }
+  },
+  {
+    "id": "obs_01",
+    "raw_text": "I get more done when the first hour has no messages. Checking chats first makes the whole day reactive.",
+    "strategy": "KEEP_WHOLE",
+    "primary_label": "Concept",
+    "properties": {
+      "type": "Observation",
+      "topic": "Focus"
+    }
+  },
+  {
+    "id": "refl_01",
+    "raw_text": "Procrastination is mostly about not knowing the first step, not laziness",
+    "strategy": "EXPLODE",
+    "primary_label": "Concept",
+    "properties": {
+      "type": "Self-Observation",
+      "sentiment": "Neutral"
+    }
+  },
+  {
+    "id": "para_01",
+    "raw_text": "Eisenhower matrix: urgent vs important",
+    "strategy": "EXPLODE",
+    "primary_label": "Concept",
+    "properties": {
+      "type": "Framework",
+      "category": "Prioritisation"
+    }
+  },
+  {
+    "id": "qt_orphan_01",
+    "raw_text": "You do not rise to the level of your goals, you fall to the level of your systems.",
+    "strategy": "KEEP_WHOLE",
+    "primary_label": "Concept",
+    "properties": {
+      "type": "Quote",
+      "author": "James Clear",
+      "topic": "Systems"
+    }
+  },
+  {
+    "id": "mot_orphan_01",
+    "raw_text": "Ship the ugly version today, fix it tomorrow.",
+    "strategy": "KEEP_WHOLE",
+    "primary_label": "Concept",
+    "properties": {
+      "type": "Motivation",
+      "sentiment": "Urgency"
+    }
+  },
+  {
+    "id": "si_01",
+    "raw_text": "Public speaking",
+    "strategy": "EXPLODE",
+    "primary_label": "Concept",
+    "properties": {
+      "type": "Attribute",
+      "status": "To Improve",
+      "domain": "Communication"
+    }
+  },
+  {
+    "id": "lk_01",
+    "raw_text": "Obsidian graph view plugins",
+    "strategy": "EXPLODE",
+    "primary_label": "Resource",
+    "properties": {
+      "type": "App",
+      "status": "To Explore"
+    }
+  },
+  {
+    "id": "alt_01",
+    "raw_text": "Pomodoro with a 50/10 split",
+    "strategy": "EXPLODE",
+    "primary_label": "Resource",
+    "properties": {
+      "type": "Technique",
+      "context": "Productivity"
+    }
+  },
+  {
+    "id": "wt_01",
+    "raw_text": "68.2 kg on Monday",
+    "strategy": "EXPLODE",
+    "primary_label": "Event",
+    "properties": {
+      "type": "Metric",
+      "metric": "Weight",
+      "value": 68.2
+    }
+  },
+  {
+    "id": "wt_02",
+    "raw_text": "67.8 kg on Friday",
+    "strategy": "EXPLODE",
+    "primary_label": "Event",
+    "properties": {
+      "type": "Metric",
+      "metric": "Weight",
+      "value": 67.8
+    }
+  },
+  {
+    "id": "jk_01",
+    "raw_text": "Why do programmers prefer dark mode? Because light attracts bugs.",
+    "strategy": "KEEP_WHOLE",
+    "primary_label": "Resource",
+    "properties": {
+      "type": "Joke",
+      "tone": "Light",
+      "format": "Q&A"
+    }
+  }
+]
