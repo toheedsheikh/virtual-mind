@@ -1,14 +1,14 @@
+.env
+.token-oauth
+venv/
+.venv/
 __pycache__/
 *.pyc
-.env
-myvenv/
-.venv/
-*.log
 
-# Auth tokens
-.token-oauth
+# my own exports, never committed
+data/private/
 
-
-
-# Debug scripts
-debug_env.py
+# reports and state the scripts write into the working directory
+*_stats.md
+refactor_history.md
+rewired_state.json
