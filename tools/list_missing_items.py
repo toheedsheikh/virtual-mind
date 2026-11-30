@@ -10,6 +10,8 @@ load_dotenv()
 
 # --- CONFIGURATION ---
 INPUT_FILE = "data/private/ticktick.json"
+if not os.path.exists(INPUT_FILE):
+    INPUT_FILE = "data/sample/ticktick.json"
 
 print("Connecting to Neo4j...")
 try:
