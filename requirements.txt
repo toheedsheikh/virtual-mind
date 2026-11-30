@@ -1,11 +1,12 @@
-neo4j
-langchain-neo4j
-langchain-core
-langchain-google-genai
-langchain-community
-langchain-experimental
-python-dotenv
-streamlit
-pandas
-pyperclip
+# versions I last ran the pipeline with
+neo4j==6.4.1
+langchain-neo4j==0.11.0
+langchain-core==1.8.5
+langchain-google-genai==4.5.3
+python-dotenv==1.2.4
+streamlit==1.67.0
+pandas==3.1.1
+pyperclip==1.11.0
+
+# only for ingest/extract_ticktick.py
 ticktick-py
