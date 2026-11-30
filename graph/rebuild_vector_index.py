@@ -22,14 +22,14 @@ except Exception as e:
 def rebuild_index():
     print("NUKING existing index...")
     try:
-        graph.query("DROP INDEX vector_index IF EXISTS")
+        graph.query("DROP INDEX virtual_mind_index IF EXISTS")
         print("   -> Index dropped.")
     except Exception as e:
         print(f"   -> Warning: {e}")
 
     print(" Creating NEW 768-dim Index...")
     create_query = """
-    CREATE VECTOR INDEX vector_index IF NOT EXISTS
+    CREATE VECTOR INDEX virtual_mind_index IF NOT EXISTS
     FOR (n:Node)
     ON (n.embedding)
     OPTIONS {indexConfig: {
@@ -46,7 +46,7 @@ def rebuild_index():
     for i in range(30):
         try:
             # This query checks the specific index status
-            status = graph.query("SHOW INDEXES YIELD name, state, populationPercent WHERE name = 'vector_index'")
+            status = graph.query("SHOW INDEXES YIELD name, state, populationPercent WHERE name = 'virtual_mind_index'")
             
             if status:
                 state = status[0]['state']
