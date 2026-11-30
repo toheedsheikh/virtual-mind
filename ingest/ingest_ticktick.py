@@ -210,7 +210,9 @@ def process_ticktick_smart(file_path):
                 p.name = $name,
                 p.full_text = $text,
                 p.embedding = $vector,
-                p += $props
+                p += $props,
+                p.status = $status,
+                p.priority = $priority
             
             // Link to Section & User
             WITH p
@@ -223,7 +225,11 @@ def process_ticktick_smart(file_path):
                 "name": parent_data['name'],
                 "text": p_text,
                 "vector": p_vector,
-                "props": parent_data.get('properties', {}), # Contains AI tags, NO status
+                "props": parent_data.get('properties', {}),  # AI tags
+                # status and priority come from TickTick itself, the chat app
+                # uses them for "what should I do" questions
+                "status": item.get('status', 'Active'),
+                "priority": item.get('priority', 0),
                 "section": section
             })
             stats.log_node(parent_data['label'])
