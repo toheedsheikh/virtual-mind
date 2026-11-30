@@ -9,6 +9,8 @@ from dotenv import load_dotenv
 from langchain_neo4j import Neo4jGraph
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 
+from retrieval import detect_intent, neighbour_limit, rerank
+
 # --- CONFIGURATION ---
 load_dotenv()
 st.set_page_config(page_title="Virtual Mind", layout="wide")
@@ -54,56 +56,6 @@ def clean_props(props):
     blacklist = ['embedding', 'vector', 'id', 'elementId', 'full_text', 'semantic_text']
     return {k: v for k, v in props.items() if k not in blacklist}
 
-def detect_intent(query: str) -> dict:
-    """
-    Parse query to detect user intent and return context filters.
-    Returns a dict with detected filters and boosting rules.
-    """
-    query_lower = query.lower()
-    intent = {
-        'filters': {},
-        'intent_type': 'generic',
-        'explanation': 'Generic query - baseline vector search'
-    }
-    
-    # INTENT 1: Food/Recipe Query
-    if any(word in query_lower for word in ['hungry', 'cook', 'recipe', 'ingredient', 'eat', 'food']):
-        intent['intent_type'] = 'food'
-        intent['filters'] = {
-            'content_type': ['Recipe', 'Ingredient', 'Food'],
-            'energy_level': 'medium'
-        }
-        intent['explanation'] = 'Detecting food query - searching for recipes and ingredients'
-    
-    # INTENT 2: Low-Energy Content Query
-    elif any(word in query_lower for word in ['lazy', 'tired', 'passive', 'relax', 'chill', 'bored']):
-        intent['intent_type'] = 'leisure'
-        intent['filters'] = {
-            'energy_level': 'low',
-            'content_type': ['Movie', 'Song', 'Podcast', 'Video', 'Article']
-        }
-        intent['explanation'] = 'Detecting low-energy query - finding passive content'
-    
-    # INTENT 3: Priority/Urgency Query
-    elif any(word in query_lower for word in ['important', 'priority', 'urgent', 'critical', 'work on', 'should i', 'what to', 'next']):
-        intent['intent_type'] = 'priority'
-        intent['filters'] = {
-            'priority_filter': True,
-            'status_filter': 'active'
-        }
-        intent['explanation'] = 'Detecting priority query - ranking by importance and status'
-    
-    # INTENT 4: Emotional/Support Query
-    elif any(word in query_lower for word in ['feel', 'down', 'sad', 'motivat', 'why', 'believe', 'memory', 'remember']):
-        intent['intent_type'] = 'emotional'
-        intent['filters'] = {
-            'sentiment': 'motivational',
-            'content_type': ['Insight', 'Memory', 'Quote', 'Concept']
-        }
-        intent['explanation'] = 'Detecting emotional query - finding motivational and wisdom content'
-    
-    return intent
-
 def smart_retrieval(query: str, top_k: int = 5) -> tuple:
     """
     Advanced multi-signal retrieval that considers:
@@ -116,7 +68,6 @@ def smart_retrieval(query: str, top_k: int = 5) -> tuple:
     
     # Detect intent and get context filters
     intent = detect_intent(query)
-    context_filters = intent['filters']
     
     # Base vector search - fetch extended results for filtering
     vector_query = """
@@ -136,86 +87,13 @@ def smart_retrieval(query: str, top_k: int = 5) -> tuple:
     
     try:
         embedding = embeddings.embed_query(query)
-        extended_k = int(top_k * 2.5)
+        # the "active only" filter throws a lot of hits away, so fetch more for it
+        extended_k = top_k * 6 if intent['filters'].get('status_filter') else int(top_k * 2.5)
         results = graph.query(vector_query, params={"embedding": embedding, "top_k_extended": extended_k})
     except Exception as e:
         return [], intent, f"Retrieval Error: {str(e)}"
     
-    # Apply multi-signal boosting
-    filtered = []
-    for node in results:
-        score = node['score']
-        boost = 1.0
-        boost_reasons = []
-        
-        # FILTER 1: Priority boost
-        if context_filters.get('priority_filter'):
-            if node['priority'] == 'high' or node['priority'] == 5 or node['priority'] == 4:
-                boost *= 1.6
-                boost_reasons.append("high_priority")
-            elif node['priority'] == 'medium' or node['priority'] == 3 or node['priority'] == 2:
-                boost *= 1.2
-                boost_reasons.append("medium_priority")
-        
-        # FILTER 2: Status filter
-        if context_filters.get('status_filter') == 'active':
-            if node['status'] == 'active' or node['status'] == 'Active':
-                boost *= 1.3
-                boost_reasons.append("active_status")
-            else:
-                continue  # Skip non-active items
-        
-        # FILTER 3: Energy level filter (based on content type as proxy)
-        if context_filters.get('energy_level'):
-            node_medium = str(node.get('medium', '')).lower()
-            target_energy = context_filters.get('energy_level').lower()
-            
-            if target_energy == 'low':
-                # Low energy: prefer Movies, Songs, Podcasts, Videos, Articles
-                low_energy_types = ['movie', 'song', 'podcast', 'video', 'article', 'book']
-                if any(le_type in node_medium for le_type in low_energy_types):
-                    boost *= 1.4
-                    boost_reasons.append("low_energy_content")
-                # Deprioritize tasks and projects
-                if any(high_type in node_medium for high_type in ['task', 'project', 'goal']):
-                    boost *= 0.5
-                    boost_reasons.append("filtered_high_energy")
-        
-        # FILTER 4: Content type filter
-        if context_filters.get('content_type'):
-            content_types = context_filters.get('content_type')
-            node_medium = str(node.get('medium', '')).lower()
-            node_type = str(node.get('node_type', '')).lower()
-            
-            for ct in content_types:
-                if ct.lower() in node_medium or ct.lower() in node_type:
-                    boost *= 1.35
-                    boost_reasons.append(f"type_match_{ct}")
-                    break
-        
-        # FILTER 5: Sentiment filter
-        if context_filters.get('sentiment'):
-            node_sentiment = str(node.get('sentiment', '')).lower()
-            target_sentiment = context_filters.get('sentiment').lower()
-            
-            if target_sentiment in node_sentiment:
-                boost *= 1.5
-                boost_reasons.append(f"sentiment_match")
-        
-        # Calculate boosted score
-        boosted_score = score * boost
-        
-        filtered.append({
-            **node,
-            'score': score,
-            'boosted_score': boosted_score,
-            'boost_factor': boost,
-            'boost_reasons': boost_reasons if boost_reasons else ['baseline']
-        })
-    
-    # Sort by boosted score and return top-k
-    filtered.sort(key=lambda x: x['boosted_score'], reverse=True)
-    return filtered[:top_k], intent, None
+    return rerank(results, intent, top_k), intent, None
 
 def expand_with_graph(node_name: str, limit: int = 15) -> list:
     """
@@ -279,6 +157,12 @@ def format_context_for_llm(nodes: list, intent: dict) -> str:
         if node['text']:
             content_preview = node['text'][:300] + ("..." if len(node['text']) > 300 else "")
             context += f"  *Content:* {content_preview}\n"
+
+        # Graph neighbours
+        neighbors = node.get('neighbors') or []
+        if neighbors:
+            links = [f"{n['rel_type']} {n['target_name']}" for n in neighbors if n.get('target_name')]
+            context += f"  *Connected:* {'; '.join(links)}\n"
         
         context += "\n"
     
@@ -383,7 +267,11 @@ if user_input := st.chat_input("What's on your mind? "):
                 st.warning("No relevant memories found. Try rephrasing your question.")
                 st.stop()
             
-            # B. Store retrieval stats
+            # B. Add each hit's graph neighbours as extra context
+            for node in nodes:
+                node['neighbors'] = expand_with_graph(node['name'], neighbour_limit(node['labels']))
+
+            # C. Store retrieval stats
             avg_boost = sum(n['boost_factor'] for n in nodes) / len(nodes) if nodes else 1.0
             st.session_state.retrieval_stats.append({
                 'intent': intent['intent_type'],
@@ -391,7 +279,7 @@ if user_input := st.chat_input("What's on your mind? "):
                 'avg_boost': avg_boost
             })
             
-            # C. Generate response
+            # D. Generate response
             response_text = generate_response(
                 user_input,
                 nodes,
@@ -399,13 +287,13 @@ if user_input := st.chat_input("What's on your mind? "):
                 st.session_state.messages[:-1]  # Exclude current user message
             )
             
-            # D. Format context for storage
+            # E. Format context for storage
             context_display = format_context_for_llm(nodes, intent)
             
-            # E. Display response
+            # F. Display response
             st.write(response_text)
             
-            # F. Show retrieval transparency
+            # G. Show retrieval transparency
             with st.expander("Retrieval Details"):
                 col1, col2, col3 = st.columns(3)
                 with col1:
@@ -422,7 +310,7 @@ if user_input := st.chat_input("What's on your mind? "):
                     st.markdown(f"   - Score: {node['boosted_score']:.4f} (base: {node['score']:.4f} → boost: {node['boost_factor']:.2f}x)")
                     st.markdown(f"   - Reasons: {', '.join(node['boost_reasons'])}")
             
-            # G. Save to history
+            # H. Save to history
             st.session_state.messages.append({
                 "role": "assistant",
                 "content": response_text,
