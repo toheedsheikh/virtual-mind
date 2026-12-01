@@ -44,7 +44,7 @@ health_map = {
 
 for collection, area in health_map.items():
     # Ensure Hierarchy Exists: Domain -> Area
-    run_query(f"MERGE (a:Area {{name: '{area}'}})-[:PART_OF_DOMAIN]->(:Domain {{name: 'HEALTH'}})")
+    run_query(f"MERGE (a:Area {{name: '{area}'}}) MERGE (d:Domain {{name: 'HEALTH'}}) MERGE (a)-[:PART_OF_DOMAIN]->(d)")
     
     # Link Collection -> Area
     run_query(f"""
@@ -67,7 +67,7 @@ wealth_map = {
 }
 
 for collection, area in wealth_map.items():
-    run_query(f"MERGE (a:Area {{name: '{area}'}})-[:PART_OF_DOMAIN]->(:Domain {{name: 'WEALTH'}})")
+    run_query(f"MERGE (a:Area {{name: '{area}'}}) MERGE (d:Domain {{name: 'WEALTH'}}) MERGE (a)-[:PART_OF_DOMAIN]->(d)")
     
     run_query(f"""
     MATCH (c:Collection {{name: '{collection}'}})
@@ -96,7 +96,7 @@ wisdom_map = {
 }
 
 for collection, area in wisdom_map.items():
-    run_query(f"MERGE (a:Area {{name: '{area}'}})-[:PART_OF_DOMAIN]->(:Domain {{name: 'WISDOM'}})")
+    run_query(f"MERGE (a:Area {{name: '{area}'}}) MERGE (d:Domain {{name: 'WISDOM'}}) MERGE (a)-[:PART_OF_DOMAIN]->(d)")
     
     run_query(f"""
     MATCH (c:Collection {{name: '{collection}'}})
@@ -116,7 +116,7 @@ social_map = {
 }
 
 for collection, area in social_map.items():
-    run_query(f"MERGE (a:Area {{name: '{area}'}})-[:PART_OF_DOMAIN]->(:Domain {{name: 'SOCIAL'}})")
+    run_query(f"MERGE (a:Area {{name: '{area}'}}) MERGE (d:Domain {{name: 'SOCIAL'}}) MERGE (a)-[:PART_OF_DOMAIN]->(d)")
     
     run_query(f"""
     MATCH (c:Collection {{name: '{collection}'}})
@@ -138,7 +138,7 @@ life_map = {
 }
 
 for collection, area in life_map.items():
-    run_query(f"MERGE (a:Area {{name: '{area}'}})-[:PART_OF_DOMAIN]->(:Domain {{name: 'LIFE'}})")
+    run_query(f"MERGE (a:Area {{name: '{area}'}}) MERGE (d:Domain {{name: 'LIFE'}}) MERGE (a)-[:PART_OF_DOMAIN]->(d)")
     
     run_query(f"""
     MATCH (c:Collection {{name: '{collection}'}})
