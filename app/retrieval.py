@@ -3,6 +3,12 @@
 
 CONTAINER_LABELS = {"Collection", "Area", "Domain", "Section"}
 
+# Relationships that mean "this depends on / is part of doing that". The chat
+# follows these two hops out from each hit, so "Gym day" reaches the things in
+# the gym bag even though "earphones" looks nothing like the question.
+DEPENDENCY_RELS = ["HAS_STEP", "HAS_SUBTASK", "REQUIRES", "REQUIRES_INGREDIENT",
+                   "MENTIONS", "ADVANCES_GOAL", "TEACHES", "INSPIRES"]
+
 
 def detect_intent(query: str) -> dict:
     """
@@ -48,7 +54,7 @@ def detect_intent(query: str) -> dict:
         intent['intent_type'] = 'emotional'
         intent['filters'] = {
             'sentiment': 'motivational',
-            'content_type': ['Insight', 'Memory', 'Quote', 'Concept']
+            'content_type': ['Insight', 'Memory', 'Quote', 'Motivation', 'Concept']
         }
         intent['explanation'] = 'Detecting emotional query - finding motivational and wisdom content'
     
@@ -138,3 +144,11 @@ def rerank(results: list, intent: dict, top_k: int = 5) -> list:
 def neighbour_limit(labels: list) -> int:
     """Container nodes (collections, areas...) get more neighbours than leaf nodes."""
     return 15 if CONTAINER_LABELS.intersection(labels or []) else 5
+
+
+def describe_chain(chain: dict) -> str:
+    """One readable line for a two-hop dependency path."""
+    line = f"{chain['start']} -{chain['rel1']}- {chain['via']} -{chain['rel2']}- {chain['end']}"
+    if chain.get('end_status'):
+        line += f" ({chain['end_status']})"
+    return line

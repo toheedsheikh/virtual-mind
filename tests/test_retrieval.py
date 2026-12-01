@@ -1,4 +1,4 @@
-from retrieval import detect_intent, neighbour_limit, rerank
+from retrieval import describe_chain, detect_intent, neighbour_limit, rerank
 
 
 def hit(name, score, priority=None, status=None, medium=None, node_type=None, sentiment=None):
@@ -49,3 +49,22 @@ def test_generic_keeps_vector_order():
 
 def test_containers_get_more_neighbours():
     assert neighbour_limit(["Node", "Collection"]) > neighbour_limit(["Node", "Action"])
+
+
+def test_describe_chain():
+    chain = {"start": "Gym day", "rel1": "HAS_STEP", "via": "Pack gym bag",
+             "rel2": "HAS_SUBTASK", "end": "earphones"}
+    assert describe_chain(chain) == "Gym day -HAS_STEP- Pack gym bag -HAS_SUBTASK- earphones"
+
+
+def test_describe_chain_shows_status_of_end_node():
+    chain = {"start": "When I feel low", "rel1": "HAS_STEP", "via": "read a chapter of Lost Connections",
+             "rel2": "MENTIONS", "end": "Lost Connections", "end_status": "Reading"}
+    assert describe_chain(chain).endswith("Lost Connections (Reading)")
+
+
+def test_feelings_query_prefers_my_motivations():
+    intent = detect_intent("I feel very exhausted and depressed")
+    hits = [hit("random note", 0.80),
+            hit("parents never have to worry", 0.74, node_type="Motivation", sentiment="Motivational")]
+    assert rerank(hits, intent, top_k=1)[0]["name"] == "parents never have to worry"

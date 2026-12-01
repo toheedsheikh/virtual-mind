@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from langchain_neo4j import Neo4jGraph
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 
-from retrieval import detect_intent, neighbour_limit, rerank
+from retrieval import DEPENDENCY_RELS, describe_chain, detect_intent, neighbour_limit, rerank
 
 # --- CONFIGURATION ---
 load_dotenv()
@@ -117,6 +117,21 @@ def expand_with_graph(node_name: str, limit: int = 15) -> list:
         st.warning(f"Graph expansion error for {node_name}: {e}")
         return []
 
+def dependency_chains(node_name: str, limit: int = 12) -> list:
+    """Two-hop paths from a node that only follow dependency relationships."""
+    query = """
+    MATCH (n:Node {name: $name})-[r1]-(m)-[r2]-(k)
+    WHERE type(r1) IN $rels AND type(r2) IN $rels AND k <> n
+    RETURN DISTINCT n.name AS start, type(r1) AS rel1, m.name AS via,
+           type(r2) AS rel2, k.name AS end, k.status AS end_status
+    LIMIT $limit
+    """
+    try:
+        return graph.query(query, params={"name": node_name, "rels": DEPENDENCY_RELS, "limit": limit})
+    except Exception as e:
+        st.warning(f"Dependency lookup error for {node_name}: {e}")
+        return []
+
 def format_context_for_llm(nodes: list, intent: dict) -> str:
     """
     Formats retrieved nodes into a structured prompt for the LLM.
@@ -163,6 +178,9 @@ def format_context_for_llm(nodes: list, intent: dict) -> str:
         if neighbors:
             links = [f"{n['rel_type']} {n['target_name']}" for n in neighbors if n.get('target_name')]
             context += f"  *Connected:* {'; '.join(links)}\n"
+        chains = node.get('chains') or []
+        if chains:
+            context += f"  *Two steps away:* {'; '.join(describe_chain(c) for c in chains)}\n"
         
         context += "\n"
     
@@ -222,6 +240,9 @@ Provide a thoughtful, specific response grounded in the retrieved data. Use bold
 st.sidebar.title("Virtual Brain v3")
 st.sidebar.markdown("Production retrieval + intelligent LLM response")
 
+use_graph = st.sidebar.toggle("Use graph context", value=True,
+                              help="Off = only the re-ranked vector hits go to Gemini, no neighbours or dependency chains")
+
 if st.sidebar.button("Clear Memory"):
     st.session_state.messages = []
     st.session_state.retrieval_stats = []
@@ -268,8 +289,10 @@ if user_input := st.chat_input("What's on your mind? "):
                 st.stop()
             
             # B. Add each hit's graph neighbours as extra context
-            for node in nodes:
-                node['neighbors'] = expand_with_graph(node['name'], neighbour_limit(node['labels']))
+            if use_graph:
+                for node in nodes:
+                    node['neighbors'] = expand_with_graph(node['name'], neighbour_limit(node['labels']))
+                    node['chains'] = dependency_chains(node['name'])
 
             # C. Store retrieval stats
             avg_boost = sum(n['boost_factor'] for n in nodes) / len(nodes) if nodes else 1.0
@@ -309,6 +332,16 @@ if user_input := st.chat_input("What's on your mind? "):
                     st.markdown(f"**{idx}. {node['name']}**")
                     st.markdown(f"   - Score: {node['boosted_score']:.4f} (base: {node['score']:.4f} → boost: {node['boost_factor']:.2f}x)")
                     st.markdown(f"   - Reasons: {', '.join(node['boost_reasons'])}")
+
+                chains = [c for node in nodes for c in (node.get('chains') or [])]
+                if chains:
+                    st.markdown("---")
+                    st.markdown("**Followed through the graph (two hops):**")
+                    for c in chains[:12]:
+                        st.markdown(f"- {describe_chain(c)}")
+                elif not use_graph:
+                    st.markdown("---")
+                    st.markdown("*Graph context is off: only the hits above were sent to Gemini.*")
             
             # H. Save to history
             st.session_state.messages.append({
@@ -318,5 +351,5 @@ if user_input := st.chat_input("What's on your mind? "):
             })
 
 st.markdown("---")
-st.caption("Intent detection, then vector search, then boosting by priority/status/sentiment, then one hop of graph neighbours, then Gemini.")
+st.caption("Intent detection, then vector search, then boosting by priority/status/sentiment, then graph neighbours and two-hop dependency chains, then Gemini.")
 
