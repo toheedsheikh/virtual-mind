@@ -411,5 +411,72 @@
       "tone": "Light",
       "format": "Q&A"
     }
+  },
+  {
+    "id": "qt_me_01",
+    "raw_text": "Tired is a feeling, not a verdict. Rest properly, then come back to it.",
+    "strategy": "KEEP_WHOLE",
+    "primary_label": "Concept",
+    "properties": {
+      "type": "Quote",
+      "author": "Me",
+      "topic": "Exhaustion",
+      "sentiment": "Motivational"
+    }
+  },
+  {
+    "id": "qt_me_02",
+    "raw_text": "The days I most want to quit are the days the habit is actually being built.",
+    "strategy": "KEEP_WHOLE",
+    "primary_label": "Concept",
+    "properties": {
+      "type": "Quote",
+      "author": "Me",
+      "topic": "Consistency",
+      "sentiment": "Motivational"
+    }
+  },
+  {
+    "id": "mot_me_01",
+    "raw_text": "I am doing all this so my parents never have to worry about money again.",
+    "strategy": "KEEP_WHOLE",
+    "primary_label": "Concept",
+    "properties": {
+      "type": "Motivation",
+      "sentiment": "Motivational"
+    }
+  },
+  {
+    "id": "mot_me_02",
+    "raw_text": "Remember how good it felt when the first project ran end to end after weeks of failing.",
+    "strategy": "KEEP_WHOLE",
+    "primary_label": "Concept",
+    "properties": {
+      "type": "Motivation",
+      "sentiment": "Motivational"
+    }
+  },
+  {
+    "id": "refl_02",
+    "raw_text": "When I feel low and drained it is almost always after three or more days of bad sleep and skipped gym.",
+    "strategy": "KEEP_WHOLE",
+    "primary_label": "Concept",
+    "properties": {
+      "type": "Self-Observation",
+      "topic": "Low energy",
+      "sentiment": "Reflective"
+    }
+  },
+  {
+    "id": "bk_04",
+    "raw_text": "Lost Connections",
+    "strategy": "EXPLODE",
+    "primary_label": "Resource",
+    "properties": {
+      "type": "Book",
+      "domain": "Depression and low mood",
+      "status": "Reading",
+      "author": "Johann Hari"
+    }
   }
 ]

@@ -197,6 +197,11 @@ PREFIX_CONFIG = {
         "properties": {"type": "Wisdom", "source": "External"},
         "embedding_template": "A philosophical quote to remember: {text}"
     },
+    "qt_me_": {
+        "primary_label": "Concept", "secondary_label": "Quote",
+        "properties": {"type": "Quote", "source": "Me"},
+        "embedding_template": "A line I wrote to myself for hard days: {text}"
+    },
     "m_qt_": {
         "primary_label": "Concept", "secondary_label": "Quote",
         "properties": {"type": "Wisdom", "source": "External"},
@@ -211,6 +216,11 @@ PREFIX_CONFIG = {
         "primary_label": "Concept", "secondary_label": "Motivation",
         "properties": {"sentiment": "High Energy", "type": "Drive"},
         "embedding_template": "A motivational statement to drive action: {text}"
+    },
+    "mot_me_": {
+        "primary_label": "Concept", "secondary_label": "Motivation",
+        "properties": {"sentiment": "Motivational", "type": "Motivation"},
+        "embedding_template": "My own reason for keeping going when it gets hard: {text}"
     },
     "m_mot_": {
         "primary_label": "Concept", "secondary_label": "Motivation",
