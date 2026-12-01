@@ -26,10 +26,10 @@ try:
         username=os.getenv("NEO4J_USERNAME"),
         password=os.getenv("NEO4J_PASSWORD")
     )
-    embeddings = GoogleGenerativeAIEmbeddings(model="models/text-embedding-004")
+    embeddings = GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-001", output_dimensionality=768)
     
     llm = ChatGoogleGenerativeAI(
-        model="gemini-2.0-flash",
+        model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         temperature=0, 
         model_kwargs={"response_mime_type": "application/json"}
     )
@@ -152,6 +152,23 @@ def get_embedding_safe(text):
     except:
         return []
 
+# Free tier keys are rate limited, so wait a few seconds between items.
+# Set GEMINI_REQUEST_GAP lower if your key allows more.
+REQUEST_GAP = float(os.getenv("GEMINI_REQUEST_GAP", "5"))
+
+def ask_gemini(chain, inputs, tries=4):
+    """Call the chain, waiting and retrying when Gemini is rate limited or busy."""
+    for attempt in range(tries):
+        try:
+            return chain.invoke(inputs)
+        except Exception as e:
+            busy = any(code in str(e) for code in ("429", "503", "RESOURCE_EXHAUSTED", "UNAVAILABLE"))
+            if not busy or attempt == tries - 1:
+                raise
+            wait = 20 * (attempt + 1)
+            print(f"      Gemini busy or rate limited, retrying in {wait}s...")
+            time.sleep(wait)
+
 def process_ticktick_smart(file_path):
     print(f"Reading {file_path}...")
     with open(file_path, 'r', encoding='utf-8') as f:
@@ -164,8 +181,7 @@ def process_ticktick_smart(file_path):
     for i, item in enumerate(data):
         if not item.get('title'): continue
         
-        # Rate Limit Handling (15 RPM = 1 req / 4s)
-        time.sleep(4)
+        time.sleep(REQUEST_GAP)
         
         raw_project = item.get('project', 'Inbox')
         clean_project = clean_project_name(raw_project)
@@ -174,7 +190,7 @@ def process_ticktick_smart(file_path):
         
         try:
             # A. ASK GEMINI
-            response = chain.invoke({
+            response = ask_gemini(chain, {
                 "hierarchy": HIERARCHY_CONTEXT,
                 "id": item['id'],
                 "title": item.get('title', ''),

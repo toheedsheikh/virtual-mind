@@ -42,8 +42,8 @@ def init_resources():
         username=os.getenv("NEO4J_USERNAME"),
         password=os.getenv("NEO4J_PASSWORD")
     )
-    embeddings = GoogleGenerativeAIEmbeddings(model="models/text-embedding-004")
-    llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0.4)
+    embeddings = GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-001", output_dimensionality=768)
+    llm = ChatGoogleGenerativeAI(model=os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash"), temperature=0.4)
     return graph, embeddings, llm
 
 graph, embeddings, llm = init_resources()

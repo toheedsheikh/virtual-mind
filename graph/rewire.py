@@ -24,7 +24,7 @@ API_KEYS = [k.strip() for k in os.getenv("GOOGLE_API_KEYS", "").split(",") if k.
 
 STATS_FILE = "batch_rewiring_stats.md"
 STATE_FILE = "rewired_state.json"
-MODEL_NAME = "gemini-2.5-flash" 
+MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 # === TUNING FOR FREE TIER ===
 BATCH_SIZE = 5          # Reduced from 5 to 3 to save tokens

@@ -21,7 +21,7 @@ graph = Neo4jGraph(
 )
 
 llm = ChatGoogleGenerativeAI(
-    model="gemini-2.0-flash",
+    model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
     temperature=0, # Deterministic logic
     google_api_key=os.getenv("GOOGLE_API_KEY")
 )

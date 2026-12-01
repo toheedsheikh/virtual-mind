@@ -10,7 +10,7 @@ Every node has one of five main labels. The ingest scripts add a second, more sp
 | Entity | real-world things | Person, Brand, Ingredient |
 | Event | measurements and logs | weight logs, body measurements |
 
-Properties on every node: `id`, `name`, `type`, `description`, `origin` (Apple Notes or TickTick), `semantic_text` (the text that gets embedded) and `embedding` (768 dimensions, Gemini text-embedding-004).
+Properties on every node: `id`, `name`, `type`, `description`, `origin` (Apple Notes or TickTick), `semantic_text` (the text that gets embedded) and `embedding` (768 dimensions, Gemini gemini-embedding-001).
 
 ## Hierarchy
 
