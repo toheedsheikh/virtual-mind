@@ -95,7 +95,7 @@ On the sample data the whole sequence takes about two minutes with a free Gemini
 
 To use your own data, put exports in `data/private/` (it is gitignored). The scripts pick that up over the sample files. `ingest/extract_ticktick.py` pulls tasks from TickTick for you, but it needs a TickTick app registered and your account password in `.env`.
 
-The rest of `graph/` (`refine_relationships.py`, `normalize_graph.py`) are cleanup passes I wrote while the graph was changing shape. They are not needed for a fresh run, and they assume the graph I had at the time. The screenshots in this README come from the sequence above on the sample data.
+The screenshots in this README come from the sequence above on the sample data.
 
 The graph for one domain of the sample data looks like this (`tools/draw_graph.py`):
 
